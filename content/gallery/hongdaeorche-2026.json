@@ -9,13 +9,19 @@
   "cover": "/gallery/media/chatgpt-image-2026-9-1-031640-1pngoptimized.jpg",
   "sections": [
     {
-      "type": "photo",
-      "image": "/gallery/media/kakaotalk2026050617241974003jpgoptimized.jpg"
+      "outlet": "한국목재신문",
+      "date": "2026-11-03",
+      "url": "https://www.woodkorea.co.kr/news/articleView.html?idxno=92318",
+      "type": "press"
     },
     {
-      "type": "photo",
+      "image": "/gallery/media/kakaotalk2026050617241974003jpgoptimized.jpg",
+      "type": "photo"
+    },
+    {
       "image": "/gallery/media/kakaotalk20260506172419740jpgoptimized.jpg",
-      "caption": "대여일정 후 마음이 담긴 짧은 편지로 감사함을 표현해주셨습니다."
+      "caption": "대여일정 후 마음이 담긴 짧은 편지로 감사함을 표현해주셨습니다.",
+      "type": "photo"
     }
   ],
   "published": true
