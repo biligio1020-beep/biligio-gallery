@@ -134,6 +134,24 @@ content:
               - name: text
                 label: 소제목
                 type: string
+          - name: press
+            label: 언론 보도
+            fields:
+              - name: outlet
+                label: 매체명
+                type: string
+                required: true
+              - name: date
+                label: 게재일
+                type: date
+                required: true
+                options:
+                  format: yyyy-MM-dd
+              - name: url
+                label: 기사 주소 (선택)
+                type: string
+                description: "원문이 내려가면 주소만 지우세요. 매체명과 게재일은 계속 표시됩니다."
+                pattern: '^(?:https?://[^/\s?#]+[^\s]*)?$'
       - name: published
         label: 홈페이지에 공개
         type: boolean
