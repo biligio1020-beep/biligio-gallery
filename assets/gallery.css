@@ -69,6 +69,37 @@ body{background:#fff;color:#242522;font-family:-apple-system,BlinkMacSystemFont,
 .story-blocks figure{margin:0}
 .story-heading{font-size:clamp(20px,2.6vw,27px);letter-spacing:-.03em;line-height:1.45;margin:10px 0 0;color:#242522}
 .story-paragraph{font-size:16px;line-height:1.9;color:#454842;white-space:pre-line;overflow-wrap:anywhere}
+.story-press {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  font-size: 14px;
+}
+.story-press-label {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--brand);
+  font-size: 12px;
+  font-weight: 800;
+}
+.story-press-source {
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+.story-press-source strong { color: var(--ink); }
+.story-press-source time { white-space: nowrap; }
+.story-press-link {
+  padding: 6px 2px;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .story-photo,.story-photo-pair{text-align:center}
 .story-photo>a{display:flex;justify-content:center}
 .story-photo img{display:block;width:auto;max-width:100%;height:auto;max-height:760px;margin:0 auto;border-radius:12px;object-fit:contain}

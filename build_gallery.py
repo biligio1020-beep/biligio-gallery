@@ -7,7 +7,7 @@ import re
 import shutil
 from datetime import date
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 ROOT = Path(__file__).resolve().parent
 CONTENT = ROOT / 'content' / 'gallery'
@@ -37,6 +37,20 @@ def image_url(value):
         return ''
     # Percent-encode each path segment and preserve normal UTF-8 names.
     return prefix + '/'.join(quote(x, safe='-_.~') for x in name.split('/'))
+
+def article_url(value):
+    if not isinstance(value, str):
+        return ''
+    url = value.strip()
+    if re.search(r'[\s\\\x00-\x1f\x7f]', url):
+        return ''
+    try:
+        parts = urlsplit(url)
+        if parts.scheme in ('https', 'http') and parts.hostname:
+            return url
+    except ValueError:
+        pass
+    return ''
 
 def page(title, description, body, canonical, image=''):
     og_image = f'<meta property="og:image" content="https://biligio.com{h(image)}">' if image else ''
@@ -71,7 +85,7 @@ def blocks_for_case(case):
         if not isinstance(item, dict):
             raise ValueError(f'상세 본문 {n}번 블록 형식이 잘못되었습니다.')
         kind = item.get('type')
-        if kind not in ('photo', 'photo_pair', 'paragraph', 'heading'):
+        if kind not in ('photo', 'photo_pair', 'paragraph', 'heading', 'press'):
             raise ValueError(f'상세 본문 {n}번 블록 유형을 확인하세요: {kind}')
         if kind in ('photo', 'photo_pair'):
             fields = ['image'] if kind == 'photo' else ['image_left', 'image_right']
@@ -80,6 +94,19 @@ def blocks_for_case(case):
                     raise ValueError(f'상세 본문 {n}번 사진을 선택해 주세요: {field}')
         if kind in ('paragraph', 'heading') and not str(item.get('body' if kind == 'paragraph' else 'text', '')).strip():
             raise ValueError(f'상세 본문 {n}번의 글을 입력해 주세요.')
+        if kind == 'press':
+            outlet = item.get('outlet')
+            if not isinstance(outlet, str) or not outlet.strip():
+                raise ValueError(f'상세 본문 {n}번의 매체명을 입력해 주세요.')
+            press_date = item.get('date')
+            try:
+                if date.fromisoformat(press_date).isoformat() != press_date:
+                    raise ValueError
+            except (TypeError, ValueError) as e:
+                raise ValueError(f'상세 본문 {n}번의 게재일을 YYYY-MM-DD로 입력해 주세요.') from e
+            url = item.get('url')
+            if url not in (None, '') and not article_url(url):
+                raise ValueError(f'상세 본문 {n}번의 기사 주소를 http 또는 https로 입력해 주세요.')
     return sections
 
 
@@ -93,7 +120,7 @@ def block_photo_values(case):
 
 
 def render_blocks(case):
-    """Safe HTML for four ordered block types; no raw HTML/JS accepted."""
+    """Render ordered blocks without accepting raw HTML."""
     output = []
     for item in blocks_for_case(case):
         kind = item['type']
@@ -101,6 +128,20 @@ def render_blocks(case):
             output.append(f'<h2 class="story-heading">{h(item["text"])}</h2>')
         elif kind == 'paragraph':
             output.append(f'<div class="story-paragraph">{h(item["body"])}</div>')
+        elif kind == 'press':
+            outlet = h(item['outlet'].strip())
+            press_date = h(item['date'])
+            url = article_url(item.get('url'))
+            link = (
+                f'<a class="story-press-link" href="{h(url)}" target="_blank" rel="noopener noreferrer" '
+                f'aria-label="{outlet} 기사 보기 (새 탭)">기사 보기 ↗</a>'
+                if url else ''
+            )
+            output.append(
+                '<div class="story-press"><span class="story-press-label">언론 보도</span>'
+                f'<span class="story-press-source"><strong>{outlet}</strong> · '
+                f'<time datetime="{press_date}">{press_date.replace("-", ".")}</time></span>{link}</div>'
+            )
         elif kind == 'photo':
             src = image_url(item['image'])
             caption = f'<figcaption>{h(item["caption"])}</figcaption>' if item.get('caption') else ''
@@ -172,24 +213,23 @@ def render_detail(c):
     photos = [x for x in photos if x]
     sections = blocks_for_case(c)
     # Legacy posts keep their original cover + additional-photo behavior.
-    # In a new block-based post the cover is a listing thumbnail; blocks set order.
-    if sections:
+    # Press coverage alone does not replace the legacy photo layout.
+    if any(section['type'] != 'press' for section in sections):
         hero = ''
         in_blocks = {image_url(x) for x in block_photo_values(c)}
         legacy = list(dict.fromkeys(p for p in photos if p not in in_blocks))
-        ordered_content = render_blocks(c)
     else:
         all_legacy = list(dict.fromkeys(([cover] if cover else []) + photos))
         hero = f'<img class="detail-hero" src="{h(all_legacy[0])}" alt="{h(c.get("title"))}">' if all_legacy else ''
         legacy = all_legacy[1:]
-        ordered_content = ''
+    ordered_content = render_blocks(c)
     # Additional legacy pictures are never discarded when blocks are added.
     more = '<div class="detail-photos">' + ''.join(f'<a href="{h(x)}" target="_blank" rel="noopener"><img loading="lazy" src="{h(x)}" alt="{h(c.get("title"))} 추가 사진 {i}"></a>' for i, x in enumerate(legacy, 1)) + '</div>' if legacy else ''
     date_html = f'<span>대여 진행일: {h(display_date(c))}</span>' if display_date(c) else ''
     body = f'''<main class="wrap detail"><a class="back" href="/gallery/">← 전체 대여 사례로</a>
 <div class="eyebrow" style="margin-top:28px">{h(CATEGORIES[c['category']])}</div><h1>{h(c.get('title'))}</h1>
 <div class="detail-meta">{date_html}<span>대여 악기: {h(c.get('instruments'))}</span></div>
-<p class="lead">{h(c.get('summary'))}</p>{hero}{ordered_content}{more}
+<p class="lead">{h(c.get('summary'))}</p>{ordered_content}{hero}{more}
 <section class="cta"><h2>이런 악기가 필요하신가요?</h2><p>사용 목적, 기간, 수량을 알려주시면 대여 방법을 안내합니다.</p><a href="http://qr.kakao.com/talk/.Kl8Ne0UDdGd_YyhfUL4AI0Z02I-" target="_blank" rel="noopener noreferrer">대여 문의하기 →</a></section></main>'''
     slug = c['_slug']
     folder = OUT / slug

@@ -11,5 +11,13 @@
     "/gallery/media/kakaotalk2026030515201153602jpgoptimized.jpg",
     "/gallery/media/kakaotalk2026030515201153601jpgoptimized.jpg"
   ],
+  "sections": [
+    {
+      "type": "press",
+      "outlet": "공감신문",
+      "date": "2026-11-20",
+      "url": "https://www.gokorea.kr/news/articleView.html?idxno=886588"
+    }
+  ],
   "published": true
 }

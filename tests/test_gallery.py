@@ -83,6 +83,35 @@ class GalleryTests(unittest.TestCase):
         self.assertEqual(build.image_url('/gallery/media/../secret.jpg'), '')
         self.assertEqual(build.image_url('https://example.com/photo.jpg'), '')
 
+    def test_press_block_preserves_legacy_photos_and_supports_an_optional_link(self):
+        with tempfile.TemporaryDirectory() as td, patch.object(build, 'OUT', Path(td)):
+            press = {'type': 'press', 'outlet': 'A & B', 'date': '2026-11-20'}
+            case = dict(
+                _slug='press-case', title='Press case', summary='Summary', category='event',
+                cover='/gallery/media/cover.jpg', photos=['/gallery/media/detail.jpg'], sections=[press],
+            )
+            output = Path(td) / 'press-case' / 'index.html'
+            build.render_detail(case)
+            detail = output.read_text(encoding='utf-8')
+            self.assertIn('A &amp; B', detail)
+            self.assertIn('<time datetime="2026-11-20">2026.11.20</time>', detail)
+            self.assertNotIn('class="story-press-link"', detail)
+            self.assertLess(detail.index('class="story-press"'), detail.index('class="detail-hero"'))
+            self.assertIn('src="/gallery/media/cover.jpg"', detail)
+            self.assertIn('src="/gallery/media/detail.jpg"', detail)
+
+            press['url'] = 'https://example.com/article?id=1&lang=ko'
+            build.render_detail(case)
+            self.assertIn('href="https://example.com/article?id=1&amp;lang=ko"', output.read_text(encoding='utf-8'))
+
+    def test_press_block_rejects_invalid_link_and_nonexistent_date(self):
+        press = {'type': 'press', 'outlet': 'Example', 'date': '2026-11-20'}
+        for url in ('javascript:alert(1)', '//example.com/article', 'https://', 'https://exa mple.com'):
+            with self.subTest(url=url), self.assertRaisesRegex(ValueError, '기사 주소'):
+                build.blocks_for_case({'sections': [dict(press, url=url)]})
+        with self.assertRaisesRegex(ValueError, '게재일'):
+            build.blocks_for_case({'sections': [dict(press, date='2026-02-30')]})
+
 class DeploymentTests(unittest.TestCase):
     def test_check_never_writes_and_rejects_unmanaged_gallery(self):
         with tempfile.TemporaryDirectory() as td:

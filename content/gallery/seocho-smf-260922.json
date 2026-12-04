@@ -9,6 +9,12 @@
   "cover": "/gallery/media/kakaotalk2026092116345623205.jpg",
   "sections": [
     {
+      "type": "press",
+      "outlet": "한국목재신문",
+      "date": "2026-10-16",
+      "url": "https://www.woodkorea.co.kr/news/articleView.html?idxno=91909"
+    },
+    {
       "type": "heading",
       "text": "용고 연주 체험"
     },
